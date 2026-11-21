@@ -1,4 +1,16 @@
-# Quest3Replika
+<div align="center">
+
+# 🥽 Quest3Replika
+
+![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Quest 3](https://img.shields.io/badge/Cible-Meta%20Quest%203%20%2F%203S-0064E0?logo=meta&logoColor=white)
+![H.264](https://img.shields.io/badge/Vid%C3%A9o-H.264%20720p30-0D0D0F)
+![Sans Internet](https://img.shields.io/badge/Internet-non%20requis-43A047)
+
+</div>
+
+---
 
 **Diffusez l'écran de votre Meta Quest 3 sur une tablette Android, en temps réel, sans Internet.**
 
