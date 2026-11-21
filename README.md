@@ -1,4 +1,16 @@
-# Quest3Replika
+<div align="center">
+
+# 🥽 Quest3Replika
+
+![Kotlin](https://img.shields.io/badge/Kotlin-Android-7F52FF?logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![Quest 3](https://img.shields.io/badge/Cible-Meta%20Quest%203%20%2F%203S-0064E0?logo=meta&logoColor=white)
+![H.264](https://img.shields.io/badge/Vid%C3%A9o-H.264%201280x720%2030i%2Fs-0D0D0F)
+![Sans Internet](https://img.shields.io/badge/Internet-non%20requis-43A047)
+
+</div>
+
+---
 
 **Diffusez l'écran de votre Meta Quest 3 sur une tablette Android, en temps réel, sans Internet.**
 
@@ -200,18 +212,65 @@ Tous ces réglages s'appliquent **en direct** pendant la diffusion : rouvrez Que
 
 ## 10. Dépannage
 
-| Problème | Solution |
-|---|---|
-| Un casque s'affiche sur la mauvaise tablette | Sur chaque tablette, vérifiez le **casque associé** (★, nom et code). Si ce n'est pas le bon : « Oublier ce casque », puis touchez le bon. Donnez des noms différents aux casques (« Casque 1 », « Casque 2 »). |
-| « Ce casque est déjà utilisé par Tablette XXXX » | Une autre tablette diffuse déjà ce casque : associez cette tablette à l'autre casque, ou arrêtez la réception sur l'autre tablette (le casque se libère 15 s plus tard). |
-| « Version incompatible » | Installez la même version sur tous les casques et toutes les tablettes. |
-| La tablette ne trouve pas le casque | Vérifiez que le casque est bien connecté au Wi-Fi de la tablette (ou que les deux sont sur le même réseau). Certaines box bloquent la découverte (« isolation des clients ») : préférez le point d'accès de la tablette, ou utilisez la connexion manuelle avec l'adresse IP du casque. |
-| Le casque ne se connecte pas au point d'accès de la tablette | Vérifiez le mot de passe, essayez la bande 2,4 GHz si la 5 GHz n'est pas visible, et gardez le point d'accès actif (certaines tablettes l'éteignent sans appareil connecté). |
-| Image saccadée ou en retard | Passez en 5 GHz, donnez un canal différent à chaque tablette, baissez le débit à 3-4 Mbit/s. |
-| Écran noir au début | Normal pendant moins d'une seconde : la tablette attend la première image complète. |
-| La diffusion s'arrête quand le casque se met en veille | Le système coupe la capture : relancez la diffusion depuis l'application. |
-| `adb install` répond `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'ancienne version a une autre signature : `adb uninstall com.tiboard.quest3replika`, puis réinstallez. |
-| L'application ne se réouvre pas dans le casque pendant la diffusion | C'est voulu. Pour la rouvrir (réglages de l'image), lancez-la depuis *Bibliothèque → Sources inconnues* : les curseurs agissent en direct. |
+<details>
+<summary><b>Un casque s'affiche sur la mauvaise tablette</b></summary>
+
+Sur chaque tablette, vérifiez le **casque associé** (★, nom et code). Si ce n'est pas le bon : « Oublier ce casque », puis touchez le bon. Donnez des noms différents aux casques (« Casque 1 », « Casque 2 »).
+</details>
+
+<details>
+<summary><b>« Ce casque est déjà utilisé par Tablette XXXX »</b></summary>
+
+Une autre tablette diffuse déjà ce casque : associez cette tablette à l'autre casque, ou arrêtez la réception sur l'autre tablette (le casque se libère 15 s plus tard).
+</details>
+
+<details>
+<summary><b>« Version incompatible »</b></summary>
+
+Installez la même version sur tous les casques et toutes les tablettes.
+</details>
+
+<details>
+<summary><b>La tablette ne trouve pas le casque</b></summary>
+
+Vérifiez que le casque est bien connecté au Wi-Fi de la tablette (ou que les deux sont sur le même réseau). Certaines box bloquent la découverte (« isolation des clients ») : préférez le point d'accès de la tablette, ou utilisez la connexion manuelle avec l'adresse IP du casque.
+</details>
+
+<details>
+<summary><b>Le casque ne se connecte pas au point d'accès de la tablette</b></summary>
+
+Vérifiez le mot de passe, essayez la bande 2,4 GHz si la 5 GHz n'est pas visible, et gardez le point d'accès actif (certaines tablettes l'éteignent sans appareil connecté).
+</details>
+
+<details>
+<summary><b>Image saccadée ou en retard</b></summary>
+
+Passez en 5 GHz, donnez un canal différent à chaque tablette, baissez le débit à 3-4 Mbit/s.
+</details>
+
+<details>
+<summary><b>Écran noir au début</b></summary>
+
+Normal pendant moins d'une seconde : la tablette attend la première image complète.
+</details>
+
+<details>
+<summary><b>La diffusion s'arrête quand le casque se met en veille</b></summary>
+
+Le système coupe la capture : relancez la diffusion depuis l'application.
+</details>
+
+<details>
+<summary><b>`adb install` répond `INSTALL_FAILED_UPDATE_INCOMPATIBLE`</b></summary>
+
+L'ancienne version a une autre signature : `adb uninstall com.tiboard.quest3replika`, puis réinstallez.
+</details>
+
+<details>
+<summary><b>L'application ne se réouvre pas dans le casque pendant la diffusion</b></summary>
+
+C'est voulu. Pour la rouvrir (réglages de l'image), lancez-la depuis *Bibliothèque → Sources inconnues* : les curseurs agissent en direct.
+</details>
 
 Journaux utiles (casque ou tablette branchés au PC) :
 
@@ -250,9 +309,9 @@ cd Quest3Replika
 
 ### Publier une version
 
-Le nom de l'APK se termine par la version (`Quest3Replika-v1.3.0.apk`), lue dans `versionName` de `app/build.gradle.kts`. Pour publier : augmenter `versionName` et `versionCode`, compiler (`./gradlew assembleRelease`), renommer l'APK en `Quest3Replika-vX.Y.Z.apk`, puis créer la release `vX.Y.Z` sur la page Releases du dépôt en y joignant l'APK.
+Le nom de l'APK se termine par la version (`Quest3Replika-v1.3.0.apk`), lue dans `versionName` de `app/build.gradle.kts`. Pour publier : augmenter `versionName` et `versionCode`, pousser sur `main`, puis créer la release `vX.Y.Z` (tag identique à `versionName`) sur la page Releases du Gitea.
 
-Les workflows `.github/workflows/build-apk.yml` (compilation et release automatiques) et `screenshots.yml` (captures du README dans un émulateur) servent sur GitHub Actions.
+Le workflow `.github/workflows/build-apk.yml` tourne sur le runner Gitea Actions (Windows) : à chaque push sur `main`, il publie l'APK dans la prérelease `latest` ; pour une pull request, dans `pr-N` ; pour un tag `v*`, il joint l'APK à la release du tag.
 
 ### Signature
 
