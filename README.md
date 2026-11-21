@@ -195,15 +195,47 @@ Tous ces réglages s'appliquent **en direct** pendant la diffusion : rouvrez Que
 
 ## 9. Dépannage
 
-| Problème | Solution |
-|---|---|
-| La tablette ne trouve pas le casque | Vérifiez que le casque est bien connecté au Wi-Fi de la tablette (ou que les deux sont sur le même réseau). Certaines box bloquent la découverte (« isolation des clients ») : préférez le point d'accès de la tablette, ou utilisez la connexion manuelle avec l'adresse IP du casque. |
-| Le casque ne se connecte pas au point d'accès de la tablette | Vérifiez le mot de passe, essayez la bande 2,4 GHz si la 5 GHz n'est pas visible, et gardez le point d'accès actif (certaines tablettes l'éteignent sans appareil connecté). |
-| Image saccadée ou en retard | Rapprochez-vous de la box, passez en 5 GHz, baissez le débit à 3-4 Mbit/s. |
-| Écran noir au début | Normal pendant moins d'une seconde : la tablette attend la première image complète. |
-| La diffusion s'arrête quand le casque se met en veille | Le système coupe la capture : relancez la diffusion depuis l'application. |
-| `adb install` répond `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'ancienne version a une autre signature : `adb uninstall com.tiboard.quest3replika`, puis réinstallez. |
-| L'application ne se réouvre pas dans le casque pendant la diffusion | C'est voulu. Pour la rouvrir (réglages du cadrage), lancez-la depuis *Bibliothèque → Sources inconnues* : les curseurs agissent en direct. |
+<details>
+<summary><b>La tablette ne trouve pas le casque</b></summary>
+
+Vérifiez que le casque est bien connecté au Wi-Fi de la tablette (ou que les deux sont sur le même réseau). Certaines box bloquent la découverte (« isolation des clients ») : préférez le point d'accès de la tablette, ou utilisez la connexion manuelle avec l'adresse IP du casque.
+</details>
+
+<details>
+<summary><b>Le casque ne se connecte pas au point d'accès de la tablette</b></summary>
+
+Vérifiez le mot de passe, essayez la bande 2,4 GHz si la 5 GHz n'est pas visible, et gardez le point d'accès actif (certaines tablettes l'éteignent sans appareil connecté).
+</details>
+
+<details>
+<summary><b>Image saccadée ou en retard</b></summary>
+
+Rapprochez-vous de la box, passez en 5 GHz, baissez le débit à 3-4 Mbit/s.
+</details>
+
+<details>
+<summary><b>Écran noir au début</b></summary>
+
+Normal pendant moins d'une seconde : la tablette attend la première image complète.
+</details>
+
+<details>
+<summary><b>La diffusion s'arrête quand le casque se met en veille</b></summary>
+
+Le système coupe la capture : relancez la diffusion depuis l'application.
+</details>
+
+<details>
+<summary><b>`adb install` répond `INSTALL_FAILED_UPDATE_INCOMPATIBLE`</b></summary>
+
+L'ancienne version a une autre signature : `adb uninstall com.tiboard.quest3replika`, puis réinstallez.
+</details>
+
+<details>
+<summary><b>L'application ne se réouvre pas dans le casque pendant la diffusion</b></summary>
+
+C'est voulu. Pour la rouvrir (réglages du cadrage), lancez-la depuis *Bibliothèque → Sources inconnues* : les curseurs agissent en direct.
+</details>
 
 Journaux utiles (casque ou tablette branchés au PC) :
 
