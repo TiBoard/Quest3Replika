@@ -1,5 +1,12 @@
 name: Build APK
 
+# Runner Gitea Actions Windows (mode hôte, labels windows-latest / windows-11).
+# - push sur main      : APK publié dans la release « latest » (prérelease)
+# - pull request       : APK publié dans la prérelease « pr-N »
+# - tag v*             : APK joint à la release du tag
+# Secrets facultatifs : QR_KEYSTORE_BASE64, QR_KEYSTORE_PASSWORD, QR_KEY_ALIAS, QR_KEY_PASSWORD
+# (sans eux, l'APK est signé avec keystore/debug.keystore : signature stable).
+
 on:
   push:
     branches: [main]
@@ -14,30 +21,77 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+defaults:
+  run:
+    shell: powershell -NoProfile -ExecutionPolicy Bypass -command ". '{0}'"
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
+      - name: Node.js portable (requis par les actions JavaScript)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+            $dir = Join-Path $env:RUNNER_TEMP 'node'
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            $zip = Join-Path $dir 'node.zip'
+            Invoke-WebRequest -UseBasicParsing https://nodejs.org/dist/v20.18.0/node-v20.18.0-win-x64.zip -OutFile $zip
+            Expand-Archive $zip $dir -Force
+            $bin = Join-Path $dir 'node-v20.18.0-win-x64'
+            Add-Content -Path $env:GITHUB_PATH -Value $bin
+            $env:Path = "$bin;$env:Path"
+          }
+          node --version
 
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: "17"
+      - uses: actions/checkout@v4
 
-      - uses: gradle/actions/setup-gradle@v4
+      - name: JDK 17
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $ProgressPreference = 'SilentlyContinue'
+          $ok = $false
+          if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME\bin\java.exe")) { $ok = $true }
+          if (-not $ok) {
+            $dir = Join-Path $env:RUNNER_TEMP 'jdk'
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            Invoke-WebRequest -UseBasicParsing "https://api.adoptium.net/v3/binary/latest/17/ga/windows/x64/jdk/hotspot/normal/eclipse" -OutFile "$dir\jdk.zip"
+            Expand-Archive "$dir\jdk.zip" $dir -Force
+            $home17 = (Get-ChildItem $dir -Directory | Where-Object { $_.Name -like 'jdk*' } | Select-Object -First 1).FullName
+            if (-not $home17) { throw "JDK non extrait" }
+            Add-Content $env:GITHUB_ENV "JAVA_HOME=$home17"
+            Add-Content $env:GITHUB_PATH "$home17\bin"
+            $env:JAVA_HOME = $home17
+            $env:Path = "$home17\bin;$env:Path"
+          }
+          java -version
+
+      - name: SDK Android
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sdk = $env:ANDROID_HOME
+          if (-not $sdk) { $sdk = $env:ANDROID_SDK_ROOT }
+          if (-not $sdk -and (Test-Path 'C:\Android\Sdk')) { $sdk = 'C:\Android\Sdk' }
+          if (-not $sdk -or -not (Test-Path $sdk)) {
+            throw "SDK Android introuvable : installez-le avec GiteaManager (onglet 2, Android SDK) puis redémarrez le runner."
+          }
+          Add-Content $env:GITHUB_ENV "ANDROID_HOME=$sdk"
+          Add-Content $env:GITHUB_ENV "ANDROID_SDK_ROOT=$sdk"
+          "ANDROID_HOME=$sdk"
 
       - name: Préparer le keystore de signature
         env:
           KEYSTORE_B64: ${{ secrets.QR_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "QR_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-            echo "Keystore release configuré."
-          else
-            echo "Secret QR_KEYSTORE_BASE64 absent : APK signé avec keystore/debug.keystore (signature stable)."
-          fi
+          $ErrorActionPreference = 'Stop'
+          if ($env:KEYSTORE_B64) {
+            $f = Join-Path $env:RUNNER_TEMP 'release.jks'
+            [IO.File]::WriteAllBytes($f, [Convert]::FromBase64String($env:KEYSTORE_B64))
+            Add-Content $env:GITHUB_ENV "QR_KEYSTORE_FILE=$f"
+            'Keystore release configuré.'
+          } else {
+            'Secret QR_KEYSTORE_BASE64 absent : APK signé avec keystore/debug.keystore (signature stable).'
+          }
 
       - name: Compiler les APK
         env:
@@ -45,57 +99,77 @@ jobs:
           QR_KEY_ALIAS: ${{ secrets.QR_KEY_ALIAS }}
           QR_KEY_PASSWORD: ${{ secrets.QR_KEY_PASSWORD }}
         run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          .\gradlew.bat assembleRelease --no-daemon
+          if ($LASTEXITCODE -ne 0) { throw "gradlew assembleRelease a échoué ($LASTEXITCODE)" }
 
       - name: Renommer l'APK
         run: |
-          mkdir -p dist
-          VERSION=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
-          cp app/build/outputs/apk/release/app-release.apk "dist/Quest3Replika-v${VERSION}.apk"
-          ls -la dist
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $m = Select-String -Path app\build.gradle.kts -Pattern 'versionName = "([^"]+)"' | Select-Object -First 1
+          $version = $m.Matches[0].Groups[1].Value
+          Copy-Item app\build\outputs\apk\release\app-release.apk "dist\Quest3Replika-v$version.apk"
+          Get-ChildItem dist | Format-Table Name, Length
 
-      # L'artefact est un bonus : le quota de stockage d'artefacts du compte peut être atteint,
-      # l'APK reste alors disponible dans les Releases (qui ne comptent pas dans ce quota).
-      - uses: actions/upload-artifact@v4
+      # L'artefact est un bonus : le quota de stockage du compte peut être atteint,
+      # l'APK reste alors disponible dans les Releases.
+      - uses: actions/upload-artifact@v3
         continue-on-error: true
         with:
           name: Quest3Replika-apk
           path: dist/*.apk
           retention-days: 30
 
-      - name: Publier la release « latest » (branche main)
-        if: github.ref == 'refs/heads/main'
+      - name: Publier dans les Releases (API Gitea)
         env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest dist/*.apk \
-            --target "$GITHUB_SHA" \
-            --prerelease \
-            --title "Dernière version (main)" \
-            --notes "APK universel compilé automatiquement depuis le commit ${GITHUB_SHA::7}. Installer avec : adb install -r <fichier>.apk"
-
-      - name: Publier la préversion de la PR
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
+          TOKEN: ${{ github.token }}
+          SERVER: ${{ github.server_url }}
+          REPO: ${{ github.repository }}
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          TAG="pr-${PR_NUMBER}"
-          gh release delete "$TAG" --yes --cleanup-tag || true
-          gh release create "$TAG" dist/*.apk \
-            --target "$HEAD_SHA" \
-            --prerelease \
-            --title "Préversion PR #${PR_NUMBER}" \
-            --notes "APK de test compilé depuis la PR #${PR_NUMBER} (commit ${HEAD_SHA::7}). Supprimée automatiquement à la fermeture de la PR."
+          $ErrorActionPreference = 'Stop'
+          $api = "$env:SERVER/api/v1/repos/$env:REPO"
+          $h = @{ Authorization = "token $env:TOKEN" }
+          $apk = Get-ChildItem dist\*.apk | Select-Object -First 1
+          $short = $env:SHA.Substring(0, 7)
 
-      - name: Publier la release du tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # Fonctionne aussi quand la release a déjà été créée depuis l'interface GitHub : on y joint simplement l'APK.
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Quest3Replika $GITHUB_REF_NAME" --generate-notes
-          gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
+          function Get-Rel($tag) {
+            try { return Invoke-RestMethod -Headers $h "$api/releases/tags/$tag" } catch { return $null }
+          }
+          function New-Rel($tag, $target, $title, $notes, $pre) {
+            $body = @{ tag_name = $tag; target_commitish = $target; name = $title; body = $notes; prerelease = $pre } | ConvertTo-Json
+            return Invoke-RestMethod -Method Post -Headers $h -ContentType 'application/json; charset=utf-8' -Body ([Text.Encoding]::UTF8.GetBytes($body)) "$api/releases"
+          }
+          function Remove-Rel($tag) {
+            $r = Get-Rel $tag
+            if ($r) { Invoke-RestMethod -Method Delete -Headers $h "$api/releases/$($r.id)" | Out-Null }
+            try { Invoke-RestMethod -Method Delete -Headers $h "$api/tags/$tag" | Out-Null } catch { }
+          }
+
+          $rel = $null
+          if ($env:EVENT -eq 'pull_request') {
+            if ($env:HEAD_REPO -ne $env:REPO) { 'PR depuis un fork : pas de publication.'; exit 0 }
+            $tag = "pr-$($env:PR_NUMBER)"
+            Remove-Rel $tag
+            $rel = New-Rel $tag $env:PR_SHA "Préversion PR #$($env:PR_NUMBER)" "APK de test compilé depuis la PR #$($env:PR_NUMBER) (commit $($env:PR_SHA.Substring(0,7))). Supprimée automatiquement à la fermeture de la PR." $true
+          }
+          elseif ($env:REF -eq 'refs/heads/main') {
+            Remove-Rel 'latest'
+            $rel = New-Rel 'latest' $env:SHA 'Dernière version (main)' "APK universel compilé automatiquement depuis le commit $short. Installer avec : adb install -r <fichier>.apk" $true
+          }
+          elseif ($env:REF -like 'refs/tags/v*') {
+            $rel = Get-Rel $env:REF_NAME
+            if (-not $rel) { $rel = New-Rel $env:REF_NAME $env:SHA "Quest3Replika $($env:REF_NAME)" "APK Quest3Replika $($env:REF_NAME). Installer avec : adb install -r <fichier>.apk" $false }
+            foreach ($a in @($rel.assets)) { if ($a.name -eq $apk.Name) { Invoke-RestMethod -Method Delete -Headers $h "$api/releases/$($rel.id)/assets/$($a.id)" | Out-Null } }
+          }
+          else { 'Aucune publication pour cette référence.'; exit 0 }
+
+          curl.exe -sS --fail -H "Authorization: token $env:TOKEN" -F "attachment=@$($apk.FullName)" "$api/releases/$($rel.id)/assets?name=$($apk.Name)"
+          if ($LASTEXITCODE -ne 0) { throw "envoi de l'APK vers la release a échoué ($LASTEXITCODE)" }
+          "Release $($rel.tag_name) publiée avec $($apk.Name)."
