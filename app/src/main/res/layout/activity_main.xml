@@ -145,6 +145,33 @@
             <TextView android:id="@+id/bitrateLabel" style="@style/Label" android:layout_marginTop="10dp" />
             <SeekBar android:id="@+id/bitrateSeek" style="@style/Seek" android:max="8" />
 
+            <TextView
+                style="@style/Section"
+                android:layout_marginTop="26dp"
+                android:text="@string/section_identity" />
+
+            <EditText
+                android:id="@+id/headsetName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:backgroundTint="@color/neon_blue"
+                android:hint="@string/headset_name_hint"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences"
+                android:maxLength="30"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_dim" />
+
+            <TextView
+                android:id="@+id/headsetCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
             <Button
                 android:id="@+id/senderDirectButton"
                 style="@style/GhostButton"
@@ -208,6 +235,28 @@
                 android:buttonTint="@color/neon_cyan"
                 android:text="@string/receiver_auto"
                 android:textColor="@color/text_primary" />
+
+            <TextView
+                android:id="@+id/pairedInfo"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:textColor="@color/neon_cyan"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tabletCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/forgetPaired"
+                style="@style/GhostButton"
+                android:text="@string/paired_forget" />
 
             <TextView
                 android:id="@+id/receiverStatus"

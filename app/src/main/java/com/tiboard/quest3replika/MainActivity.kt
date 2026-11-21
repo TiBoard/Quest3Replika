@@ -43,7 +43,15 @@ class MainActivity : Activity() {
     private var beaconListener: BeaconListener? = null
     private var nsdSenders: List<NsdScanner.Sender> = emptyList()
     private val beaconSenders = LinkedHashMap<String, NsdScanner.Sender>()
+    private val beaconSeenAt = HashMap<String, Long>()
     private var autoLaunched = false
+    private val ui = android.os.Handler(android.os.Looper.getMainLooper())
+    private val pruneTick = object : Runnable {
+        override fun run() {
+            refreshSenders()
+            ui.postDelayed(this, 3000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -167,7 +175,7 @@ class MainActivity : Activity() {
             b.setBackgroundResource(R.drawable.btn_ghost)
             b.setTextColor(getColor(R.color.text_primary))
             b.isAllCaps = false
-            b.text = "${d.deviceName} (${d.deviceAddress.takeLast(5)})"
+            b.text = WifiDirect.label(d)
             b.setOnClickListener {
                 box.removeAllViews()
                 WifiDirect.connectTo(d)
@@ -201,7 +209,15 @@ class MainActivity : Activity() {
         bindSeek(R.id.bitrateSeek, prefs.bitrateMbps - 2) { prefs.bitrateMbps = it + 2 }
         updateCropLabels()
 
+        val nameField = findViewById<EditText>(R.id.headsetName)
+        nameField.setText(prefs.headsetName)
+        nameField.setOnFocusChangeListener { _, focused ->
+            if (!focused) prefs.headsetName = nameField.text.toString()
+        }
+        findViewById<TextView>(R.id.headsetCode).text = getString(R.string.headset_code, prefs.deviceId)
+
         senderButton.setOnClickListener {
+            prefs.headsetName = nameField.text.toString()
             if (CaptureService.isRunning) {
                 CaptureService.stop(this)
             } else {
@@ -272,6 +288,14 @@ class MainActivity : Activity() {
         auto.isChecked = prefs.autoConnect
         auto.setOnCheckedChangeListener { _, c -> prefs.autoConnect = c }
 
+        findViewById<Button>(R.id.forgetPaired).setOnClickListener {
+            prefs.pairedSenderId = null
+            prefs.pairedSenderName = null
+            updatePairedInfo()
+            refreshSenders()
+        }
+        updatePairedInfo()
+
         val ip = findViewById<EditText>(R.id.manualIp)
         ip.setText(prefs.lastManualIp)
         findViewById<Button>(R.id.openHotspot).setOnClickListener {
@@ -297,21 +321,43 @@ class MainActivity : Activity() {
         updateDirectInfo()
         scanner = NsdScanner(this) { list -> nsdSenders = list; refreshSenders() }.also { it.start() }
         beaconListener = BeaconListener(this) { s ->
-            runOnUiThread { beaconSenders[s.host] = s; refreshSenders() }
+            runOnUiThread {
+                val key = s.id ?: s.host
+                val isNew = key !in beaconSenders
+                beaconSenders[key] = s
+                beaconSeenAt[key] = System.currentTimeMillis()
+                if (isNew) refreshSenders()
+            }
         }.also { it.start() }
+        ui.postDelayed(pruneTick, 3000)
     }
 
     private fun stopScanning() {
+        ui.removeCallbacks(pruneTick)
         scanner?.stop()
         scanner = null
         beaconListener?.stop()
         beaconListener = null
     }
 
-    /** Fusionne les émetteurs trouvés par mDNS et par balise (même casque = même adresse). */
+    /** Fusionne les casques trouvés par mDNS et par balise (même casque = même code), sans les casques disparus. */
     private fun refreshSenders() {
-        val hosts = nsdSenders.map { it.host }.toSet()
-        renderSenders(nsdSenders + beaconSenders.values.filter { it.host !in hosts })
+        val now = System.currentTimeMillis()
+        beaconSeenAt.entries.removeAll { (key, t) ->
+            (now - t > BEACON_EXPIRY_MS).also { gone -> if (gone) beaconSenders.remove(key) }
+        }
+        val out = LinkedHashMap<String, NsdScanner.Sender>()
+        for (s in nsdSenders + beaconSenders.values) out.putIfAbsent(s.id ?: s.host, s)
+        renderSenders(out.values.toList())
+    }
+
+    private fun updatePairedInfo() {
+        val id = prefs.pairedSenderId
+        findViewById<TextView>(R.id.pairedInfo).text =
+            if (id == null) getString(R.string.paired_none)
+            else getString(R.string.paired_with, prefs.pairedSenderName ?: "Casque", id)
+        findViewById<View>(R.id.forgetPaired).visibility = if (id == null) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.tabletCode).text = getString(R.string.tablet_code, prefs.deviceId)
     }
 
     private fun updateDirectInfo() {
@@ -322,31 +368,54 @@ class MainActivity : Activity() {
 
     private fun renderSenders(list: List<NsdScanner.Sender>) {
         senderList.removeAllViews()
-        receiverStatus.setText(if (list.isEmpty()) R.string.receiver_searching else R.string.receiver_found)
+        val paired = prefs.pairedSenderId
+        receiverStatus.setText(
+            when {
+                list.isEmpty() -> R.string.receiver_searching
+                paired == null -> R.string.receiver_found_pair
+                else -> R.string.receiver_found
+            }
+        )
         for (s in list) {
             val b = Button(ContextThemeWrapper(this, R.style.GhostButton), null, 0)
             b.setBackgroundResource(R.drawable.btn_ghost)
             b.setTextColor(getColor(R.color.text_primary))
-            b.text = "${s.name}\n${s.host}:${s.port}"
+            val star = if (s.id != null && s.id == paired) "★ " else ""
+            val code = if (s.id != null) " · code ${s.id}" else ""
+            b.text = "$star${s.name}$code\n${s.host}:${s.port}"
             b.isAllCaps = false
             b.layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = (10 * resources.displayMetrics.density).toInt() }
-            b.setOnClickListener { openReceiver(s.name, s.host, s.port) }
+            b.setOnClickListener {
+                // Toucher un casque l'associe à cette tablette (choix explicite, mémorisé).
+                if (s.id != null) {
+                    prefs.pairedSenderId = s.id
+                    prefs.pairedSenderName = s.name
+                    updatePairedInfo()
+                }
+                openReceiver(s)
+            }
             senderList.addView(b)
         }
-        if (prefs.autoConnect && !autoLaunched && list.isNotEmpty()) {
-            val preferred = list.firstOrNull { it.name == prefs.lastSenderName } ?: list.first()
-            autoLaunched = true
-            openReceiver(preferred.name, preferred.host, preferred.port)
+        // Connexion automatique UNIQUEMENT au casque associé. Avant : « le premier trouvé »,
+        // donc avec deux casques chaque tablette prenait l'un ou l'autre au hasard.
+        if (prefs.autoConnect && !autoLaunched && paired != null) {
+            list.firstOrNull { it.id == paired }?.let {
+                autoLaunched = true
+                openReceiver(it)
+            }
         }
     }
 
-    private fun openReceiver(name: String?, host: String, port: Int) {
+    private fun openReceiver(s: NsdScanner.Sender) = openReceiver(s.name, s.host, s.port, s.id)
+
+    private fun openReceiver(name: String?, host: String, port: Int, id: String? = null) {
         if (name != null) prefs.lastSenderName = name
         startActivity(
             Intent(this, ReceiverActivity::class.java)
                 .putExtra(ReceiverActivity.EXTRA_NAME, name)
+                .putExtra(ReceiverActivity.EXTRA_ID, id)
                 .putExtra(ReceiverActivity.EXTRA_HOST, host)
                 .putExtra(ReceiverActivity.EXTRA_PORT, port)
         )
@@ -356,5 +425,6 @@ class MainActivity : Activity() {
         private const val REQ_PROJECTION = 2001
         private const val REQ_DIRECT = 2002
         const val EXTRA_AUTOSTART = "autostart"
+        private const val BEACON_EXPIRY_MS = 8000L
     }
 }

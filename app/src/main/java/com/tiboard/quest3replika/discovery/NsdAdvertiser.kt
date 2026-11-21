@@ -3,12 +3,11 @@ package com.tiboard.quest3replika.discovery
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
-import android.os.Build
 import android.util.Log
 import com.tiboard.quest3replika.common.Protocol
 
 /** Annonce l'émetteur sur le réseau local via mDNS / DNS-SD (_questmirror._tcp). */
-class NsdAdvertiser(context: Context, private val port: Int) {
+class NsdAdvertiser(context: Context, private val port: Int, private val me: Protocol.Peer) {
     private val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
     private var listener: NsdManager.RegistrationListener? = null
 
@@ -19,9 +18,12 @@ class NsdAdvertiser(context: Context, private val port: Int) {
     fun start() {
         if (listener != null) return
         val info = NsdServiceInfo().apply {
-            serviceName = "${Protocol.SERVICE_NAME_PREFIX} ${Build.MODEL}"
+            // Avant : « Quest3Replika Quest 3 » pour tous les casques, impossible de les distinguer.
+            serviceName = "${Protocol.SERVICE_NAME_PREFIX} ${me.name}"
             serviceType = Protocol.SERVICE_TYPE
             port = this@NsdAdvertiser.port
+            setAttribute("id", me.id)
+            setAttribute("name", me.name)
         }
         val l = object : NsdManager.RegistrationListener {
             override fun onServiceRegistered(s: NsdServiceInfo) {

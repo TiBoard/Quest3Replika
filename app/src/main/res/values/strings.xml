@@ -24,15 +24,23 @@
     <string name="sender_idle">Diffusion arrêtée.</string>
 
     <string name="receiver_searching">Recherche des émetteurs sur le réseau local…</string>
-    <string name="receiver_found">Émetteurs trouvés (touchez pour vous connecter) :</string>
-    <string name="receiver_auto">Se connecter automatiquement au premier émetteur trouvé</string>
+    <string name="receiver_found">Casques trouvés (★ = casque associé, touchez pour vous connecter) :</string>
+    <string name="receiver_found_pair">Touchez VOTRE casque pour l\'associer à cette tablette :</string>
+    <string name="receiver_auto">Se connecter automatiquement au casque associé</string>
+    <string name="paired_none">Aucun casque associé à cette tablette.</string>
+    <string name="paired_with">Casque associé : %1$s (code %2$s)</string>
+    <string name="paired_forget">Oublier ce casque (en associer un autre)</string>
+    <string name="tablet_code">Code de cette tablette : %1$s</string>
+    <string name="section_identity">Nom de ce casque</string>
+    <string name="headset_name_hint">Ex. Casque 1</string>
+    <string name="headset_code">Code unique de ce casque : %1$s (affiché sur la tablette)</string>
     <string name="receiver_stop_remote">Arrêter la diffusion du casque</string>
     <string name="receiver_stop_sent">Arrêt demandé au casque…</string>
     <string name="direct_title">Connexion directe (sans box)</string>
     <string name="direct_steps">1. Touchez « Créer le lien direct » ci-dessous (aucun point d\'accès ni box nécessaire).
 2. Dans le casque, ouvrez l\'application en mode Émetteur et touchez « Connexion directe à la tablette ».
-3. Acceptez l\'invitation qui s\'affiche sur la tablette (une seule fois).
-4. Lancez la diffusion : la tablette se connecte toute seule.</string>
+3. Dans le casque, touchez le nom de CETTE tablette (affiché ci-dessous après la création du lien), puis acceptez l\'invitation ici (une seule fois).
+4. Lancez la diffusion, puis touchez votre casque dans la liste ci-dessus pour l\'associer : ensuite la tablette s\'y reconnecte toute seule.</string>
     <string name="direct_channel">Canal 5 GHz : %1$d (toucher pour changer)</string>
     <string name="direct_create">Créer le lien direct (Wi-Fi Direct)</string>
     <string name="direct_connect_headset">Connexion directe à la tablette</string>

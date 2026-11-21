@@ -113,13 +113,15 @@ class CaptureService : Service(), StreamSender.Listener {
 
         acquireLocks()
 
-        val s = StreamSender(this)
+        // Identité de ce casque : code unique + nom, pour que chaque tablette retrouve le sien.
+        val me = Protocol.Peer(prefs.deviceId, prefs.headsetName)
+        val s = StreamSender(me, this)
         port = s.start(Protocol.DEFAULT_PORT)
         sender = s
 
-        advertiser = NsdAdvertiser(this, port).also { it.start() }
+        advertiser = NsdAdvertiser(this, port, me).also { it.start() }
         // Balise UDP vers la passerelle : fonctionne quand le casque est connecté au point d'accès de la tablette.
-        beacon = BeaconSender(this, port, Build.MODEL).also { it.start() }
+        beacon = BeaconSender(this, port, me).also { it.start() }
 
         capturer = ScreenCapturer(this, mp, s, prefs) { e ->
             Log.e(TAG, "Erreur d'encodage", e)
@@ -138,7 +140,7 @@ class CaptureService : Service(), StreamSender.Listener {
         val ips = Permissions.localIpv4Addresses().joinToString(", ")
         val c = capturer
         val res = if (c != null) " — ${c.outputWidth}x${c.outputHeight}" else ""
-        return "En attente d'un récepteur sur $ips:$port$res"
+        return "${prefs.headsetName} — en attente d'une tablette sur $ips:$port$res"
     }
 
     // --- StreamSender.Listener (appelés depuis les threads réseau) ---

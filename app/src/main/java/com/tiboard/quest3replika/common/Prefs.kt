@@ -38,6 +38,33 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_AUTO, true)
         set(v) = sp.edit().putBoolean(KEY_AUTO, v).apply()
 
+    /** Code unique et stable de cet appareil (4 caractères), tiré au hasard une fois pour toutes. */
+    val deviceId: String
+        get() {
+            sp.getString(KEY_DEVICE_ID, null)?.let { return it }
+            val chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+            val id = (1..4).map { chars.random() }.joinToString("")
+            sp.edit().putString(KEY_DEVICE_ID, id).apply()
+            return id
+        }
+
+    /** Nom de ce casque affiché sur les tablettes (par défaut « Casque <code> »). */
+    var headsetName: String
+        get() = sp.getString(KEY_HEADSET_NAME, null)?.takeIf { it.isNotBlank() } ?: "Casque $deviceId"
+        set(v) = sp.edit().putString(KEY_HEADSET_NAME, v.replace('|', ' ').trim().take(30)).apply()
+
+    /** Nom de cette tablette, transmis au casque à la connexion. */
+    val tabletName: String get() = "Tablette $deviceId"
+
+    /** Casque associé à cette tablette : la tablette ne se connecte automatiquement qu'à lui. */
+    var pairedSenderId: String?
+        get() = sp.getString(KEY_PAIRED_ID, null)
+        set(v) = sp.edit().putString(KEY_PAIRED_ID, v).apply()
+
+    var pairedSenderName: String?
+        get() = sp.getString(KEY_PAIRED_NAME, null)
+        set(v) = sp.edit().putString(KEY_PAIRED_NAME, v).apply()
+
     var lastSenderName: String?
         get() = sp.getString(KEY_LAST_SENDER, null)
         set(v) = sp.edit().putString(KEY_LAST_SENDER, v).apply()
@@ -109,5 +136,9 @@ class Prefs(context: Context) {
         const val KEY_AUTO = "auto_connect"
         const val KEY_LAST_SENDER = "last_sender"
         const val KEY_LAST_IP = "last_ip"
+        const val KEY_DEVICE_ID = "device_id"
+        const val KEY_HEADSET_NAME = "headset_name"
+        const val KEY_PAIRED_ID = "paired_sender_id"
+        const val KEY_PAIRED_NAME = "paired_sender_name"
     }
 }

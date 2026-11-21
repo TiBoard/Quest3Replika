@@ -14,14 +14,20 @@ import kotlin.concurrent.thread
  * Client TCP du récepteur : se connecte à l'émetteur, lit les paquets et alimente le décodeur.
  * Reconnexion automatique : en cas de coupure, nouvel essai chaque seconde vers l'adresse
  * fournie par [targetProvider] (mise à jour en continu par la découverte NSD).
+ * Si [expectedId] est donné, on vérifie que le casque au bout de l'adresse est bien celui associé
+ * à cette tablette : sinon on raccroche au lieu d'afficher l'image d'un autre casque.
  */
 class StreamReceiver(
     private val surface: Surface,
     private val targetProvider: () -> InetSocketAddress?,
+    private val me: Protocol.Peer,
+    private val expectedId: String?,
     private val listener: Listener,
 ) {
     interface Listener {
         fun onStatus(text: String)
+        /** L'adresse visée appartient à un autre casque : il faut en rechercher une nouvelle. */
+        fun onWrongSender() {}
         fun onVideoSize(width: Int, height: Int)
         fun onStats(fps: Int, kbps: Int, resolution: String)
     }
@@ -56,6 +62,13 @@ class StreamReceiver(
                 s.soTimeout = 5000 // l'émetteur répète l'image au moins toutes les 100 ms
                 socket = s
                 session(s, decoder)
+            } catch (e: WrongSenderException) {
+                Log.i(TAG, "Mauvais casque : ${e.message}")
+                listener.onStatus("« ${e.message} » trouvé à cette adresse, ce n'est pas le casque associé. Recherche…")
+                listener.onWrongSender()
+            } catch (e: BusyException) {
+                listener.onStatus("Ce casque est déjà utilisé par « ${e.message} ». Nouvel essai…")
+                sleep(2000)
             } catch (e: Exception) {
                 if (running) {
                     Log.i(TAG, "Connexion perdue : ${e.message}")
@@ -78,8 +91,10 @@ class StreamReceiver(
         val input = DataInputStream(BufferedInputStream(s.getInputStream(), 256 * 1024))
         val out = s.getOutputStream()
         this.out = out
-        Protocol.readHandshake(input)
-        listener.onStatus("Connecté à ${s.inetAddress.hostAddress}")
+        val sender = Protocol.readHandshake(input)
+        if (expectedId != null && sender.id != expectedId) throw WrongSenderException(sender.name)
+        Protocol.writeHello(out, me)
+        listener.onStatus("Connecté à ${sender.name} (${s.inetAddress.hostAddress})")
         requestKeyframe(out)
 
         val header = ByteArray(Protocol.HEADER_SIZE)
@@ -99,6 +114,8 @@ class StreamReceiver(
                     }
                     waitKey = true
                 }
+
+                Protocol.TYPE_BUSY -> throw BusyException(String(p.payload, Charsets.UTF_8))
 
                 Protocol.TYPE_FRAME -> {
                     bytes += p.payload.size
@@ -177,6 +194,9 @@ class StreamReceiver(
         worker?.join(1500)
         worker = null
     }
+
+    private class WrongSenderException(name: String) : Exception(name)
+    private class BusyException(owner: String) : Exception(owner)
 
     companion object {
         private const val TAG = "StreamReceiver"

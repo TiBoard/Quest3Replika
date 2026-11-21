@@ -1,6 +1,7 @@
 package com.tiboard.quest3replika.common
 
 import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.EOFException
 import java.io.IOException
 import java.io.OutputStream
@@ -10,7 +11,10 @@ import java.nio.ByteOrder
 /**
  * Protocole binaire minimaliste, sur une connexion TCP (TCP_NODELAY).
  *
- * À la connexion, l'émetteur envoie une poignée de main : MAGIC (int32) + VERSION (int32).
+ * À la connexion, l'émetteur envoie une poignée de main : MAGIC (int32) + VERSION (int32)
+ * + identifiant du casque (UTF) + nom du casque (UTF). La tablette répond par son propre
+ * identifiant (UTF) + nom (UTF). Le casque n'accepte qu'une tablette à la fois : si une autre
+ * tablette est déjà connectée, il répond TYPE_BUSY (nom de la tablette en UTF-8) et ferme.
  * Ensuite, chaque paquet = en-tête de 14 octets (big-endian) suivi de `length` octets :
  *
  *   type   : 1 octet  (TYPE_*)
@@ -21,6 +25,7 @@ import java.nio.ByteOrder
  * Émetteur -> récepteur :
  *   TYPE_CONFIG : largeur (int32) + hauteur (int32) + SPS/PPS H.264 au format Annex-B
  *   TYPE_FRAME  : une unité d'accès H.264 Annex-B (FLAG_KEYFRAME si IDR)
+ *   TYPE_BUSY   : casque déjà utilisé par une autre tablette (nom de cette tablette en UTF-8)
  * Récepteur -> émetteur :
  *   TYPE_REQUEST_KEYFRAME : demande d'image clé (aucune charge utile)
  *   TYPE_STOP : demande d'arrêt de la diffusion (aucune charge utile)
@@ -34,10 +39,11 @@ object Protocol {
     const val BEACON_PORT = 47801
 
     const val MAGIC = 0x514D3031 // "QM01"
-    const val VERSION = 1
+    const val VERSION = 2
 
     const val TYPE_CONFIG: Byte = 1
     const val TYPE_FRAME: Byte = 2
+    const val TYPE_BUSY: Byte = 3
     const val TYPE_REQUEST_KEYFRAME: Byte = 10
     const val TYPE_STOP: Byte = 11
 
@@ -53,19 +59,36 @@ object Protocol {
         val isKeyframe get() = (flags and FLAG_KEYFRAME) != 0
     }
 
-    fun writeHandshake(out: OutputStream) {
-        val b = ByteBuffer.allocate(8).order(ByteOrder.BIG_ENDIAN)
-        b.putInt(MAGIC).putInt(VERSION)
-        out.write(b.array())
-        out.flush()
+    /** Identité d'un appareil (code unique + nom affiché). */
+    data class Peer(val id: String, val name: String)
+
+    /** Poignée de main de l'émetteur (casque). */
+    fun writeHandshake(out: OutputStream, me: Peer) {
+        val d = DataOutputStream(out)
+        d.writeInt(MAGIC)
+        d.writeInt(VERSION)
+        d.writeUTF(me.id)
+        d.writeUTF(me.name)
+        d.flush()
     }
 
-    fun readHandshake(input: DataInputStream) {
+    fun readHandshake(input: DataInputStream): Peer {
         val magic = input.readInt()
-        val version = input.readInt()
         if (magic != MAGIC) throw IOException("Flux inconnu (magic=%08x)".format(magic))
-        if (version != VERSION) throw IOException("Version de protocole incompatible : $version")
+        val version = input.readInt()
+        if (version != VERSION) throw IOException("Version incompatible ($version) : installez la même version sur le casque et la tablette")
+        return Peer(input.readUTF(), input.readUTF())
     }
+
+    /** Réponse de la tablette : son identité. */
+    fun writeHello(out: OutputStream, me: Peer) {
+        val d = DataOutputStream(out)
+        d.writeUTF(me.id)
+        d.writeUTF(me.name)
+        d.flush()
+    }
+
+    fun readHello(input: DataInputStream): Peer = Peer(input.readUTF(), input.readUTF())
 
     fun writePacket(out: OutputStream, header: ByteBuffer, p: Packet) {
         header.clear()

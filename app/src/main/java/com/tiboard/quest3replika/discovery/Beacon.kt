@@ -12,21 +12,22 @@ import kotlin.concurrent.thread
 
 /**
  * Découverte « sans box » : quand le casque est connecté directement au point d'accès Wi-Fi de la tablette,
- * la tablette est la passerelle du réseau. Le casque lui envoie donc une petite balise UDP (« QM1|port|nom »)
+ * la tablette est la passerelle du réseau. Le casque lui envoie donc une petite balise UDP (« QM2|port|code|nom »)
  * toutes les 2 secondes, en unicast vers la passerelle et en diffusion. Cela ne dépend pas du mDNS,
  * que beaucoup de points d'accès mobiles filtrent.
  */
 object Beacon {
-    private const val PREFIX = "QM1"
+    private const val PREFIX = "QM2"
     private const val TAG = "Beacon"
 
-    fun encode(port: Int, name: String): ByteArray = "$PREFIX|$port|$name".toByteArray(Charsets.UTF_8)
+    fun encode(port: Int, me: Protocol.Peer): ByteArray = "$PREFIX|$port|${me.id}|${me.name}".toByteArray(Charsets.UTF_8)
 
-    fun parse(data: ByteArray, len: Int): Pair<Int, String>? {
-        val parts = String(data, 0, len, Charsets.UTF_8).split('|', limit = 3)
-        if (parts.size < 3 || parts[0] != PREFIX) return null
+    /** Renvoie (port, identité du casque) ou null si ce n'est pas une balise Quest3Replika v2. */
+    fun parse(data: ByteArray, len: Int): Pair<Int, Protocol.Peer>? {
+        val parts = String(data, 0, len, Charsets.UTF_8).split('|', limit = 4)
+        if (parts.size < 4 || parts[0] != PREFIX) return null
         val port = parts[1].toIntOrNull() ?: return null
-        return port to parts[2]
+        return port to Protocol.Peer(parts[2], parts[3])
     }
 
     /** Adresses où envoyer la balise : passerelle Wi-Fi (la tablette), diffusion du sous-réseau et diffusion globale. */
@@ -54,7 +55,7 @@ object Beacon {
 }
 
 /** Émet la balise en continu, tant que le service de diffusion tourne. */
-class BeaconSender(private val context: Context, private val port: Int, private val name: String) {
+class BeaconSender(private val context: Context, private val port: Int, private val me: Protocol.Peer) {
     @Volatile private var running = false
     private var worker: Thread? = null
 
@@ -65,7 +66,7 @@ class BeaconSender(private val context: Context, private val port: Int, private 
             try {
                 DatagramSocket().use { socket ->
                     socket.broadcast = true
-                    val payload = Beacon.encode(port, name)
+                    val payload = Beacon.encode(port, me)
                     while (running) {
                         for (target in Beacon.targets(context)) {
                             try {
@@ -120,7 +121,7 @@ class BeaconListener(context: Context, private val onSender: (NsdScanner.Sender)
                         s.receive(packet)
                         val parsed = Beacon.parse(packet.data, packet.length) ?: continue
                         val host = packet.address.hostAddress ?: continue
-                        onSender(NsdScanner.Sender(parsed.second, host, parsed.first))
+                        onSender(NsdScanner.Sender(parsed.second.name, host, parsed.first, parsed.second.id))
                     } catch (_: SocketTimeoutException) {
                     }
                 }

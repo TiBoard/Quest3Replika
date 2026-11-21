@@ -141,9 +141,10 @@ object WifiDirect {
                 say("En attente du lien direct…")
             } else {
                 val n = g.clientList.size
+                val me = g.owner?.let { label(it) } ?: g.networkName
                 say(
-                    if (n == 0) "Lien direct prêt (« ${g.networkName} »). Lancez la connexion depuis le casque, puis acceptez l'invitation ici."
-                    else "Casque connecté en lien direct ($n appareil). Lancement de la réception…"
+                    if (n == 0) "Lien direct prêt : cette tablette s'appelle « $me ». Dans le casque, touchez ce nom, puis acceptez l'invitation ici."
+                    else "Casque connecté en lien direct à « $me » ($n appareil)."
                 )
             }
         }
@@ -189,39 +190,65 @@ object WifiDirect {
         }
     }
 
+    /**
+     * Choix de la tablette. Avant : s'il n'y en avait qu'une de visible au moment de la recherche
+     * (l'autre pas encore détectée), le casque s'y connectait d'office, même si ce n'était pas la sienne.
+     * Maintenant : uniquement la tablette mémorisée ; sinon l'utilisateur touche la bonne dans la liste.
+     */
     @SuppressLint("MissingPermission")
     private fun choosePeer(devices: List<WifiP2pDevice>) {
         val owners = devices.filter { it.isGroupOwner }
         if (owners.isEmpty()) return
-        val dev = owners.firstOrNull { it.deviceAddress == preferredAddress }
-            ?: owners.singleOrNull()
-        if (dev == null) {
-            say("Plusieurs tablettes trouvées : touchez celle à utiliser.")
-            onPeers?.invoke(owners)
-            return
-        }
-        connectTo(dev)
+        val pref = preferredAddress
+        val dev = if (pref != null) owners.firstOrNull { it.deviceAddress == pref } else null
+        if (dev != null) return connectTo(dev)
+        say(
+            if (pref != null) "Tablette habituelle pas encore visible, recherche… Pour en changer, touchez-la ci-dessous."
+            else "Touchez la tablette à associer à ce casque (son nom s'affiche sur la tablette)."
+        )
+        onPeers?.invoke(owners)
     }
 
-    /** Se connecte à la tablette choisie. */
+    /** Se connecte à la tablette choisie (en quittant d'abord un éventuel lien vers une autre tablette). */
     @SuppressLint("MissingPermission")
     fun connectTo(dev: WifiP2pDevice) {
+        val m = manager ?: return
+        val ch = channel ?: return
         connecting = true
-        say("Connexion à « ${dev.deviceName} »… (acceptez l'invitation sur la tablette)")
-        val cfg = WifiP2pConfig().apply {
-            deviceAddress = dev.deviceAddress
-            wps.setup = WpsInfo.PBC
-            groupOwnerIntent = 0
-        }
-        manager!!.connect(channel!!, cfg, object : WifiP2pManager.ActionListener {
-            override fun onSuccess() {}
-            override fun onFailure(reason: Int) {
-                connecting = false
-                say("Connexion refusée (code $reason). Réessayez.")
-            }
-        })
+        preferredAddress = dev.deviceAddress
         onPeerChosen?.invoke(dev.deviceName, dev.deviceAddress)
+        say("Connexion à « ${label(dev)} »… (acceptez l'invitation sur la tablette)")
+        val doConnect = {
+            val cfg = WifiP2pConfig().apply {
+                deviceAddress = dev.deviceAddress
+                wps.setup = WpsInfo.PBC
+                groupOwnerIntent = 0
+            }
+            m.connect(ch, cfg, object : WifiP2pManager.ActionListener {
+                override fun onSuccess() {}
+                override fun onFailure(reason: Int) {
+                    connecting = false
+                    say("Connexion refusée (code $reason). Réessayez.")
+                }
+            })
+        }
+        m.requestGroupInfo(ch) { g ->
+            if (g != null && g.owner?.deviceAddress != dev.deviceAddress) {
+                m.removeGroup(ch, object : WifiP2pManager.ActionListener {
+                    override fun onSuccess() = doConnect()
+                    override fun onFailure(reason: Int) = doConnect()
+                })
+            } else if (g != null) {
+                connecting = false
+                say("Déjà connecté à « ${label(dev)} ». Vous pouvez lancer la diffusion.")
+            } else {
+                doConnect()
+            }
+        }
     }
+
+    /** Nom affiché d'une tablette : nom Wi-Fi Direct + fin de son adresse (identique sur la tablette et le casque). */
+    fun label(dev: WifiP2pDevice): String = "${dev.deviceName} (${dev.deviceAddress.takeLast(5).uppercase()})"
 
     /** Arrête la recherche ; le lien déjà établi reste actif. */
     @SuppressLint("MissingPermission")

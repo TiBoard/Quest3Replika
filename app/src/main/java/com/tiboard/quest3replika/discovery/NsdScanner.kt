@@ -18,7 +18,8 @@ import java.util.ArrayDeque
  */
 class NsdScanner(context: Context, private val onChange: (List<Sender>) -> Unit) {
 
-    data class Sender(val name: String, val host: String, val port: Int)
+    /** Un casque trouvé. [id] = code unique du casque (null si inconnu, ex. adresse saisie à la main). */
+    data class Sender(val name: String, val host: String, val port: Int, val id: String? = null)
 
     private val appContext = context.applicationContext
     private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
@@ -115,7 +116,9 @@ class NsdScanner(context: Context, private val onChange: (List<Sender>) -> Unit)
                     main.post {
                         resolving = false
                         if (host != null) {
-                            synchronized(senders) { senders[s.serviceName] = Sender(s.serviceName, host, s.port) }
+                            val id = s.attributes["id"]?.toString(Charsets.UTF_8)
+                            val name = s.attributes["name"]?.toString(Charsets.UTF_8) ?: s.serviceName
+                            synchronized(senders) { senders[s.serviceName] = Sender(name, host, s.port, id) }
                             publish()
                         }
                         resolveNext()

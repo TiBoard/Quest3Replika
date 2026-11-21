@@ -19,8 +19,8 @@ import com.tiboard.quest3replika.discovery.NsdScanner
 import java.net.InetSocketAddress
 
 /**
- * Affichage plein écran du flux. L'émetteur est choisi par son nom NSD (suivi même si son IP change)
- * ou par une adresse IP manuelle. Touchez l'écran pour afficher/masquer les statistiques.
+ * Affichage plein écran du flux. Le casque est suivi par son code unique (même si son adresse change,
+ * via mDNS ou balise UDP) ou désigné par une adresse IP manuelle. Seul le casque associé est accepté. Touchez l'écran pour afficher/masquer les statistiques.
  */
 class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.Listener {
 
@@ -34,6 +34,7 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
 
     @Volatile private var target: InetSocketAddress? = null
     private var wantedName: String? = null
+    private var wantedId: String? = null
     private var videoW = 0
     private var videoH = 0
     private var statusText = ""
@@ -61,19 +62,23 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
         findViewById<View>(R.id.root).addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyAspect() }
 
         wantedName = intent.getStringExtra(EXTRA_NAME)
+        wantedId = intent.getStringExtra(EXTRA_ID)
         val host = intent.getStringExtra(EXTRA_HOST)
         val port = intent.getIntExtra(EXTRA_PORT, Protocol.DEFAULT_PORT)
         if (host != null) target = InetSocketAddress(host, port)
 
-        if (wantedName != null) {
-            // Suit l'émetteur par son nom : reconnexion transparente si son adresse change.
-            scanner = NsdScanner(this) { list ->
-                list.firstOrNull { it.name == wantedName }?.let { target = InetSocketAddress(it.host, it.port) }
+        val id = wantedId
+        if (id != null) {
+            // Suit le casque par son code unique, jamais par « le premier trouvé » :
+            // reconnexion transparente si son adresse change, sans jamais basculer sur l'autre casque.
+            val follow = { s: NsdScanner.Sender ->
+                if (s.id == id) {
+                    val t = target
+                    if (t == null || t.hostString != s.host || t.port != s.port) target = InetSocketAddress(s.host, s.port)
+                }
             }
-        }
-        // Casque connecté directement au point d'accès de la tablette : il annonce sa présence par balise UDP.
-        beacons = BeaconListener(this) { s ->
-            if (target == null) target = InetSocketAddress(s.host, s.port)
+            scanner = NsdScanner(this) { list -> list.forEach(follow) }
+            beacons = BeaconListener(this) { s -> follow(s) }
         }
         hideSystemBars()
     }
@@ -92,7 +97,8 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
     }
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        receiver = StreamReceiver(holder.surface, { target }, this).also { it.start() }
+        val me = Protocol.Peer(prefs.deviceId, prefs.tabletName)
+        receiver = StreamReceiver(holder.surface, { target }, me, wantedId, this).also { it.start() }
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
@@ -107,6 +113,11 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
     override fun onStatus(text: String) = runOnUiThread {
         statusText = text
         refreshOverlay()
+    }
+
+    override fun onWrongSender() {
+        // L'adresse est occupée par un autre casque (adresses réattribuées) : on attend la découverte.
+        if (wantedId != null) target = null
     }
 
     override fun onVideoSize(width: Int, height: Int) = runOnUiThread {
@@ -162,6 +173,7 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
 
     companion object {
         const val EXTRA_NAME = "name"
+        const val EXTRA_ID = "sender_id"
         const val EXTRA_HOST = "host"
         const val EXTRA_PORT = "port"
     }

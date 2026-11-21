@@ -13,12 +13,16 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * Serveur TCP de l'émetteur. Un seul récepteur à la fois : une nouvelle connexion remplace l'ancienne.
+ * Serveur TCP de l'émetteur. Un seul récepteur à la fois, identifié par le code de la tablette :
+ *  - la même tablette qui se reconnecte remplace son ancienne connexion ;
+ *  - une autre tablette est refusée (TYPE_BUSY) tant que la première est connectée, et pendant
+ *    [GRACE_MS] après une coupure, pour lui laisser le temps de se reconnecter.
+ * Avant, toute nouvelle connexion remplaçait l'ancienne : deux tablettes se « volaient » le casque à tour de rôle.
  *
  * Contrôle de la latence : si la file d'envoi dépasse quelques images (Wi-Fi saturé), on vide la file
  * et on attend la prochaine image clé, plutôt que d'accumuler du retard.
  */
-class StreamSender(private val listener: Listener) {
+class StreamSender(private val me: Protocol.Peer, private val listener: Listener) {
 
     interface Listener {
         fun onClientConnected(address: String)
@@ -31,6 +35,9 @@ class StreamSender(private val listener: Listener) {
     private var server: ServerSocket? = null
     @Volatile private var client: Client? = null
     @Volatile private var configPacket: Protocol.Packet? = null
+    private val lock = Any()
+    @Volatile private var lastTablet: Protocol.Peer? = null
+    @Volatile private var lastDisconnectAt = 0L
 
     /** Démarre l'écoute. Renvoie le port réellement utilisé. */
     fun start(preferredPort: Int): Int {
@@ -64,10 +71,49 @@ class StreamSender(private val listener: Listener) {
             } catch (e: Exception) {
                 Log.w(TAG, "Options socket", e)
             }
-            client?.close()
-            val c = Client(s)
-            client = c
-            c.start()
+            thread(name = "QM-hello", isDaemon = true) { handshake(s) }
+        }
+    }
+
+    /** Échange les identités puis accepte ou refuse la tablette. */
+    private fun handshake(s: Socket) {
+        try {
+            s.soTimeout = 3000
+            val out = BufferedOutputStream(s.getOutputStream(), 64 * 1024)
+            val input = DataInputStream(s.getInputStream())
+            Protocol.writeHandshake(out, me)
+            val tablet = Protocol.readHello(input)
+            s.soTimeout = 0
+            synchronized(lock) {
+                var cur = client
+                if (cur != null && cur.isStale) {
+                    // Connexion fantôme (Wi-Fi coupé sans fermeture propre) : on la libère.
+                    cur.close()
+                    cur = null
+                }
+                val owner = cur?.tablet ?: lastTablet.takeIf { System.currentTimeMillis() - lastDisconnectAt < GRACE_MS }
+                if (owner != null && owner.id != tablet.id) {
+                    Log.i(TAG, "Refus de ${tablet.name} : casque utilisé par ${owner.name}")
+                    Protocol.writePacket(
+                        out, Protocol.newHeaderBuffer(),
+                        Protocol.Packet(Protocol.TYPE_BUSY, 0, 0, owner.name.toByteArray(Charsets.UTF_8)),
+                    )
+                    out.flush()
+                    s.close()
+                    return
+                }
+                cur?.close()
+                val c = Client(s, out, input, tablet)
+                client = c
+                lastTablet = tablet
+                c.start()
+            }
+        } catch (e: Exception) {
+            Log.i(TAG, "Poignée de main échouée : ${e.message}")
+            try {
+                s.close()
+            } catch (_: IOException) {
+            }
         }
     }
 
@@ -96,12 +142,26 @@ class StreamSender(private val listener: Listener) {
         client = null
     }
 
-    private inner class Client(private val socket: Socket) {
-        private val address = socket.inetAddress?.hostAddress ?: "?"
+    private inner class Client(
+        private val socket: Socket,
+        private val out: BufferedOutputStream,
+        private val input: DataInputStream,
+        val tablet: Protocol.Peer,
+    ) {
+        private val address = "${tablet.name} (${socket.inetAddress?.hostAddress ?: "?"})"
         private val queue = LinkedBlockingDeque<Protocol.Packet>()
         @Volatile private var open = true
         // On commence toujours par une image clé (IDR à la connexion).
         @Volatile private var waitKeyframe = true
+        @Volatile private var lastWriteAt = System.currentTimeMillis()
+        @Volatile private var lastOfferAt = 0L
+
+        /** Des images arrivent mais plus rien n'a pu être envoyé depuis [STALE_MS] : la tablette est partie. */
+        val isStale: Boolean
+            get() {
+                val now = System.currentTimeMillis()
+                return now - lastWriteAt > STALE_MS && now - lastOfferAt < STALE_MS
+            }
 
         fun start() {
             thread(name = "QM-writer", isDaemon = true) { writeLoop() }
@@ -120,6 +180,12 @@ class StreamSender(private val listener: Listener) {
 
         fun offerFrame(p: Protocol.Packet) {
             if (!open) return
+            lastOfferAt = System.currentTimeMillis()
+            if (isStale) {
+                Log.w(TAG, "Plus aucun envoi possible vers $address : connexion fermée")
+                close()
+                return
+            }
             if (waitKeyframe) {
                 if (!p.isKeyframe) return
                 waitKeyframe = false
@@ -139,13 +205,12 @@ class StreamSender(private val listener: Listener) {
         private fun writeLoop() {
             val header = Protocol.newHeaderBuffer()
             try {
-                val out = BufferedOutputStream(socket.getOutputStream(), 64 * 1024)
-                Protocol.writeHandshake(out)
                 configPacket?.let { queue.offerFirst(it) }
                 while (open) {
                     val p = queue.poll(500, TimeUnit.MILLISECONDS) ?: continue
                     Protocol.writePacket(out, header, p)
                     if (queue.isEmpty()) out.flush()
+                    lastWriteAt = System.currentTimeMillis()
                 }
             } catch (e: Exception) {
                 if (open) Log.i(TAG, "Fin d'écriture : ${e.message}")
@@ -157,7 +222,6 @@ class StreamSender(private val listener: Listener) {
         private fun readLoop() {
             val header = ByteArray(Protocol.HEADER_SIZE)
             try {
-                val input = DataInputStream(socket.getInputStream())
                 while (open) {
                     val p = Protocol.readPacket(input, header)
                     when (p.type) {
@@ -186,7 +250,10 @@ class StreamSender(private val listener: Listener) {
                 socket.close()
             } catch (_: IOException) {
             }
-            if (client === this) client = null
+            if (client === this) {
+                client = null
+                lastDisconnectAt = System.currentTimeMillis()
+            }
             listener.onClientDisconnected(address)
         }
     }
@@ -194,5 +261,8 @@ class StreamSender(private val listener: Listener) {
     companion object {
         private const val TAG = "StreamSender"
         private const val MAX_QUEUED_FRAMES = 6 // ~200 ms à 30 i/s
+        /** Délai pendant lequel le casque reste réservé à sa tablette après une coupure. */
+        private const val GRACE_MS = 15_000L
+        private const val STALE_MS = 6_000L
     }
 }
