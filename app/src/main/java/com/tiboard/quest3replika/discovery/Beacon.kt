@@ -11,14 +11,12 @@ import java.net.SocketTimeoutException
 import kotlin.concurrent.thread
 
 /**
- * Découverte « sans box » : quand le casque est connecté directement au point d'accès Wi-Fi de la tablette,
- * la tablette est la passerelle du réseau. Le casque lui envoie donc une petite balise UDP (« QM2|port|code|nom »)
- * toutes les 2 secondes, en unicast vers la passerelle et en diffusion. Cela ne dépend pas du mDNS,
- * que beaucoup de points d'accès mobiles filtrent.
+ * Découverte sur le lien Wi-Fi Direct : le casque envoie une petite balise UDP (« QM2|port|code|nom »)
+ * toutes les 2 secondes à la tablette (192.168.49.1) et en diffusion sur l'interface p2p.
+ * Cela ne dépend pas du mDNS.
  */
 object Beacon {
     private const val PREFIX = "QM2"
-    private const val TAG = "Beacon"
 
     fun encode(port: Int, me: Protocol.Peer): ByteArray = "$PREFIX|$port|${me.id}|${me.name}".toByteArray(Charsets.UTF_8)
 
@@ -30,28 +28,9 @@ object Beacon {
         return port to Protocol.Peer(parts[2], parts[3])
     }
 
-    /** Adresses où envoyer la balise : passerelle Wi-Fi (la tablette), diffusion du sous-réseau et diffusion globale. */
-    @Suppress("DEPRECATION")
-    fun targets(context: Context): List<InetAddress> {
-        val out = ArrayList<InetAddress>()
-        try {
-            val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-            val d = wifi.dhcpInfo
-            if (d != null) {
-                if (d.gateway != 0) out += fromLittleEndian(d.gateway)
-                if (d.ipAddress != 0 && d.netmask != 0) out += fromLittleEndian((d.ipAddress and d.netmask) or d.netmask.inv())
-            }
-            out += InetAddress.getByName("255.255.255.255")
-            out += WifiDirect.broadcastTargets()
-        } catch (e: Exception) {
-            Log.w(TAG, "targets", e)
-        }
-        return out.distinct()
-    }
-
-    private fun fromLittleEndian(v: Int): InetAddress = InetAddress.getByAddress(
-        byteArrayOf((v and 0xff).toByte(), (v shr 8 and 0xff).toByte(), (v shr 16 and 0xff).toByte(), (v shr 24 and 0xff).toByte())
-    )
+    /** Adresses où envoyer la balise : uniquement le lien Wi-Fi Direct (tablette 192.168.49.1 + diffusion p2p). */
+    @Suppress("UNUSED_PARAMETER")
+    fun targets(context: Context): List<InetAddress> = WifiDirect.broadcastTargets().distinct()
 }
 
 /** Émet la balise en continu, tant que le service de diffusion tourne. */

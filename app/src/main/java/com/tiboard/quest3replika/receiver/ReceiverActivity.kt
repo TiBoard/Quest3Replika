@@ -20,7 +20,8 @@ import java.net.InetSocketAddress
 
 /**
  * Affichage plein écran du flux. Le casque est suivi par son code unique (même si son adresse change,
- * via mDNS ou balise UDP) ou désigné par une adresse IP manuelle. Seul le casque associé est accepté. Touchez l'écran pour afficher/masquer les statistiques.
+ * via mDNS ou balise UDP sur le lien Wi-Fi Direct). Seul le casque associé est accepté.
+ * Touchez l'écran pour afficher/masquer « Remplir l'écran », « Arrêter » et les statistiques.
  */
 class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.Listener {
 
@@ -30,6 +31,7 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
     private var scanner: NsdScanner? = null
     private var beacons: BeaconListener? = null
     private lateinit var stopButton: View
+    private lateinit var fillButton: android.widget.Button
     private var receiver: StreamReceiver? = null
 
     @Volatile private var target: InetSocketAddress? = null
@@ -48,11 +50,20 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
         prefs = Prefs(this)
         surfaceView = findViewById(R.id.videoSurface)
         overlay = findViewById(R.id.overlay)
-        stopButton = findViewById(R.id.stopButton)
-        stopButton.setOnClickListener {
+        stopButton = findViewById(R.id.controls)
+        findViewById<View>(R.id.stopButton).setOnClickListener {
             receiver?.sendStop()
             statusText = getString(R.string.receiver_stop_sent)
             refreshOverlay()
+            // Retour à l'accueil : la tablette y attend la prochaine diffusion de son casque.
+            surfaceView.postDelayed({ finish() }, 800)
+        }
+        fillButton = findViewById(R.id.fillButton)
+        updateFillButton()
+        fillButton.setOnClickListener {
+            prefs.fillMode = !prefs.fillMode
+            receiver?.sendFill(prefs.fillMode)
+            updateFillButton()
         }
         surfaceView.holder.addCallback(this)
         findViewById<View>(R.id.root).setOnClickListener {
@@ -98,7 +109,10 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
 
     override fun surfaceCreated(holder: SurfaceHolder) {
         val me = Protocol.Peer(prefs.deviceId, prefs.tabletName)
-        receiver = StreamReceiver(holder.surface, { target }, me, wantedId, this).also { it.start() }
+        receiver = StreamReceiver(holder.surface, { target }, me, wantedId, this).also {
+            it.sendFill(prefs.fillMode) // envoyé au casque dès la connexion
+            it.start()
+        }
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {}
@@ -136,8 +150,12 @@ class ReceiverActivity : Activity(), SurfaceHolder.Callback, StreamReceiver.List
     private fun refreshOverlay() {
         overlay.visibility = if (showOverlay) View.VISIBLE else View.GONE
         stopButton.visibility = if (showOverlay) View.VISIBLE else View.GONE
-        val name = wantedName ?: target?.hostString ?: ""
+        val name = wantedName ?: ""
         overlay.text = listOf(name, statusText, statsText).filter { it.isNotBlank() }.joinToString("\n")
+    }
+
+    private fun updateFillButton() {
+        fillButton.setText(if (prefs.fillMode) R.string.receiver_show_all else R.string.receiver_fill)
     }
 
     /** Ajuste la SurfaceView au ratio de la vidéo (bandes noires si nécessaire). */

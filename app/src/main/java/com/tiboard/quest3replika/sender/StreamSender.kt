@@ -29,6 +29,7 @@ class StreamSender(private val me: Protocol.Peer, private val listener: Listener
         fun onClientDisconnected(address: String)
         fun onKeyframeRequested()
         fun onStopRequested()
+        fun onFillRequested(fill: Boolean)
     }
 
     @Volatile private var running = false
@@ -231,6 +232,7 @@ class StreamSender(private val me: Protocol.Peer, private val listener: Listener
                         }
 
                         Protocol.TYPE_STOP -> listener.onStopRequested()
+                        Protocol.TYPE_FILL -> listener.onFillRequested(p.payload.firstOrNull() == 1.toByte())
                     }
                 }
             } catch (e: Exception) {

@@ -29,6 +29,7 @@ import java.nio.ByteOrder
  * Récepteur -> émetteur :
  *   TYPE_REQUEST_KEYFRAME : demande d'image clé (aucune charge utile)
  *   TYPE_STOP : demande d'arrêt de la diffusion (aucune charge utile)
+ *   TYPE_FILL : 1 octet, 1 = remplir l'écran (haut/bas coupés), 0 = image entière
  */
 object Protocol {
     const val SERVICE_TYPE = "_questmirror._tcp."
@@ -46,6 +47,7 @@ object Protocol {
     const val TYPE_BUSY: Byte = 3
     const val TYPE_REQUEST_KEYFRAME: Byte = 10
     const val TYPE_STOP: Byte = 11
+    const val TYPE_FILL: Byte = 12
 
     const val FLAG_KEYFRAME: Int = 1
 

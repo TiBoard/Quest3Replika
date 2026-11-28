@@ -94,7 +94,8 @@ class StreamReceiver(
         val sender = Protocol.readHandshake(input)
         if (expectedId != null && sender.id != expectedId) throw WrongSenderException(sender.name)
         Protocol.writeHello(out, me)
-        listener.onStatus("Connecté à ${sender.name} (${s.inetAddress.hostAddress})")
+        listener.onStatus("Connecté à ${sender.name}")
+        fill?.let { sendFill(it) }
         requestKeyframe(out)
 
         val header = ByteArray(Protocol.HEADER_SIZE)
@@ -146,19 +147,27 @@ class StreamReceiver(
     }
 
     /** Demande à l'émetteur d'arrêter la diffusion (le casque n'a aucune interface visible pour le faire). */
-    fun sendStop() {
+    fun sendStop() = sendControl(Protocol.TYPE_STOP, ByteArray(0))
+
+    /** « Remplir l'écran » (true) ou image entière (false) : appliqué par le casque, en direct. */
+    @Volatile var fill: Boolean? = null
+        private set
+
+    fun sendFill(fill: Boolean) {
+        this.fill = fill
+        sendControl(Protocol.TYPE_FILL, byteArrayOf(if (fill) 1 else 0))
+    }
+
+    private fun sendControl(type: Byte, payload: ByteArray) {
         val o = out ?: return
-        thread(name = "QM-stop", isDaemon = true) {
+        thread(name = "QM-control", isDaemon = true) {
             try {
                 synchronized(o) {
-                    Protocol.writePacket(
-                        o, Protocol.newHeaderBuffer(),
-                        Protocol.Packet(Protocol.TYPE_STOP, 0, 0, ByteArray(0)),
-                    )
+                    Protocol.writePacket(o, Protocol.newHeaderBuffer(), Protocol.Packet(type, 0, 0, payload))
                     o.flush()
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "sendStop", e)
+                Log.w(TAG, "sendControl $type", e)
             }
         }
     }

@@ -1,60 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Quest3Replika</string>
-    <string name="mode_title">Mode</string>
-    <string name="tagline">Miroir VR · faible latence</string>
     <string name="logo_desc">Logo Quest3Replika</string>
     <string name="logo_rb_desc">Logo RB</string>
-    <string name="section_framing">Cadrage</string>
-    <string name="section_quality">Qualité</string>
-    <string name="section_network">Réseau local</string>
-    <string name="section_manual">Connexion manuelle</string>
-    <string name="mode_sender">Émetteur (Meta Quest 3)</string>
-    <string name="mode_receiver">Récepteur (tablette)</string>
+    <string name="subtitle_receiver">%1$s · récepteur</string>
+    <string name="subtitle_sender">%1$s · émetteur</string>
+    <string name="mode_switched">Mode changé : %1$s</string>
+    <string name="mode_sender">émetteur (casque)</string>
+    <string name="mode_receiver">récepteur (tablette)</string>
 
-    <string name="sender_crop">Recadrer sur l\'œil gauche</string>
-    <string name="sender_fill">Remplir l\'écran de la tablette</string>
-    <string name="sender_crop_hint">Image toujours en paysage (16:9). « Remplir » : l\'image occupe toute la tablette, un peu coupée en haut et en bas. Sinon : image entière avec des bandes noires. « Recadrer sur l\'œil gauche » ne sert que si le casque envoie deux images côte à côte. Tous les réglages s\'appliquent en direct.</string>
-    <string name="sender_zoom">Zoom</string>
-    <string name="sender_offset_x">Décalage horizontal</string>
-    <string name="sender_offset_y">Décalage vertical</string>
-    <string name="sender_bitrate">Débit vidéo</string>
+    <!-- Tablette -->
+    <string name="tablet_intro">Cette tablette s\'appelle</string>
+    <string name="tablet_hint">Dans le casque, ouvrez Quest3Replika et touchez « %1$s ».</string>
+    <string name="tablet_hint_once">À faire une seule fois. Ensuite, la tablette et le casque se retrouvent tout seuls.</string>
+    <string name="paired_title">%1$s associé</string>
+    <string name="paired_waiting">Connecté. L\'image s\'affichera dès que le casque diffuse.</string>
+    <string name="paired_auto">Rien à toucher ici : la tablette se reconnecte toute seule après un redémarrage.</string>
+    <string name="change_headset">Changer de casque</string>
+    <string name="receiver_stop_remote">Arrêter la diffusion</string>
+    <string name="receiver_stop_sent">Arrêt demandé au casque…</string>
+    <string name="receiver_fill">Remplir l\'écran</string>
+    <string name="receiver_show_all">Image entière</string>
+
+    <!-- Casque -->
+    <string name="choose_title">Quelle est votre tablette ?</string>
+    <string name="choose_hint">Touchez le nom affiché sur la tablette. Le casque s\'en souviendra.</string>
+    <string name="change_tablet">Changer de tablette</string>
     <string name="sender_start">Démarrer la diffusion</string>
     <string name="sender_stop">Arrêter la diffusion</string>
-    <string name="sender_idle">Diffusion arrêtée.</string>
+    <string name="sender_discreet_hint">Acceptez la capture d\'écran, puis l\'appli se ferme : lancez votre jeu. On arrête depuis la tablette.</string>
 
-    <string name="receiver_searching">Recherche des émetteurs sur le réseau local…</string>
-    <string name="receiver_found">Casques trouvés (★ = casque associé, touchez pour vous connecter) :</string>
-    <string name="receiver_found_pair">Touchez VOTRE casque pour l\'associer à cette tablette :</string>
-    <string name="receiver_auto">Se connecter automatiquement au casque associé</string>
-    <string name="paired_none">Aucun casque associé à cette tablette.</string>
-    <string name="paired_with">Casque associé : %1$s (code %2$s)</string>
-    <string name="paired_forget">Oublier ce casque (en associer un autre)</string>
-    <string name="tablet_code">Code de cette tablette : %1$s</string>
-    <string name="section_identity">Nom de ce casque</string>
-    <string name="headset_name_hint">Ex. Casque 1</string>
-    <string name="headset_code">Code unique de ce casque : %1$s (affiché sur la tablette)</string>
-    <string name="receiver_stop_remote">Arrêter la diffusion du casque</string>
-    <string name="receiver_stop_sent">Arrêt demandé au casque…</string>
-    <string name="direct_title">Connexion directe (sans box)</string>
-    <string name="direct_steps">1. Touchez « Créer le lien direct » ci-dessous (aucun point d\'accès ni box nécessaire).
-2. Dans le casque, ouvrez l\'application en mode Émetteur et touchez « Connexion directe à la tablette ».
-3. Dans le casque, touchez le nom de CETTE tablette (affiché ci-dessous après la création du lien), puis acceptez l\'invitation ici (une seule fois).
-4. Lancez la diffusion, puis touchez votre casque dans la liste ci-dessus pour l\'associer : ensuite la tablette s\'y reconnecte toute seule.</string>
-    <string name="direct_channel">Canal 5 GHz : %1$d (toucher pour changer)</string>
-    <string name="direct_create">Créer le lien direct (Wi-Fi Direct)</string>
-    <string name="direct_connect_headset">Connexion directe à la tablette</string>
-    <string name="direct_permission_denied">Autorisation refusée : le lien direct a besoin de l\'accès Wi-Fi à proximité.</string>
-    <string name="direct_open_settings">Autre option : point d\'accès Wi-Fi de la tablette</string>
-    <string name="direct_ip">Adresse de cette tablette : %1$s</string>
-    <string name="direct_no_ip">Aucune adresse réseau pour l\'instant (Wi-Fi ou point d\'accès éteint).</string>
-    <string name="sender_discreet_hint">Après le démarrage, l\'application se ferme : lancez votre jeu, rien d\'autre ne s\'affiche dans le casque. La diffusion s\'arrête depuis la tablette.</string>
-    <string name="receiver_manual_hint">Adresse IP manuelle (ex. 192.168.1.42)</string>
-    <string name="receiver_manual_connect">Se connecter</string>
+    <string name="direct_permission_denied">Autorisation refusée : le lien Wi-Fi Direct a besoin de l\'accès « Appareils Wi-Fi à proximité ».</string>
 
     <string name="notif_channel">Diffusion de l\'écran</string>
     <string name="notif_title">Quest3Replika diffuse l\'écran</string>
     <string name="notif_stop">Arrêter</string>
-    <string name="perm_denied">Permission refusée : certaines fonctions peuvent ne pas marcher.</string>
+    <string name="sender_idle">Diffusion arrêtée.</string>
     <string name="projection_denied">Capture d\'écran refusée.</string>
 </resources>

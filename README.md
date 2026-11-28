@@ -14,7 +14,7 @@
 
 **Diffusez l'écran de votre Meta Quest 3 sur une tablette Android, en temps réel, sans Internet.**
 
-Un seul APK à installer sur les deux appareils. Au lancement, choisissez **Émetteur** sur le Quest 3 et **Récepteur** sur la tablette : la tablette affiche ce que voit le joueur, en paysage 16:9, avec une latence minimale.
+Un seul APK à installer sur les deux appareils. L'application reconnaît toute seule le casque (émetteur) et la tablette (récepteur), et les relie en **Wi-Fi Direct**, sans box ni Internet. Après le premier appairage, **chaque casque retrouve sa tablette tout seul**, même après un redémarrage (version 1.4.0).
 
 **Plusieurs paires dans la même pièce** : chaque tablette est **associée à son casque** (code unique) et ne se connecte qu'à lui ; un casque déjà utilisé refuse les autres tablettes. Deux casques et deux tablettes fonctionnent côte à côte sans se mélanger (version 1.3.0 et plus).
 
@@ -31,8 +31,8 @@ Un seul APK à installer sur les deux appareils. Au lancement, choisissez **Éme
 2. [Télécharger l'APK](#2-télécharger-lapk)
 3. [Installer sur le Meta Quest 3](#3-installer-sur-le-meta-quest-3)
 4. [Installer sur la tablette](#4-installer-sur-la-tablette)
-5. [Connexion directe, sans box](#5-connexion-directe-sans-box)
-6. [Associer chaque casque à sa tablette](#6-associer-chaque-casque-à-sa-tablette)
+5. [Premier appairage (une seule fois)](#5-premier-appairage-une-seule-fois)
+6. [Au quotidien et après un redémarrage](#6-au-quotidien-et-après-un-redémarrage)
 7. [Diffuser : pas à pas](#7-diffuser--pas-à-pas)
 8. [Diffusion discrète : rien dans le casque](#8-diffusion-discrète--rien-dans-le-casque)
 9. [Régler l'image](#9-régler-limage)
@@ -43,8 +43,8 @@ Un seul APK à installer sur les deux appareils. Au lancement, choisissez **Éme
 
 - Un **Meta Quest 3** (ou 3S) avec le **mode développeur** activé (voir étape 3).
 - Une **tablette Android 8.0 ou plus récente**.
-- Une liaison entre les deux : le plus simple est le **lien direct Wi-Fi Direct** intégré à l'appli (aucune box, aucun point d'accès, voir l'étape 5). Le point d'accès de la tablette ou une box fonctionnent aussi. Aucun accès Internet n'est nécessaire.
-- **La même version** de l'application sur tous les casques et toutes les tablettes (la 1.3.0 ne communique pas avec les versions précédentes).
+- Le **Wi-Fi activé** sur les deux appareils : ils se relient en **Wi-Fi Direct** (aucune box, aucun point d'accès, aucun Internet). Android 10 ou plus récent.
+- **La même version** de l'application sur tous les casques et toutes les tablettes (la 1.4.0 ne se relie pas aux versions précédentes).
 - Un **PC** (Windows, macOS ou Linux) avec un câble USB-C pour installer l'APK sur le casque.
 
 ## 2. Télécharger l'APK
@@ -89,90 +89,39 @@ Au choix :
 - **Sans PC** : copiez l'APK sur la tablette (téléchargement direct depuis la page Releases, clé USB, Drive…), ouvrez-le et autorisez l'installation depuis cette source quand Android le demande.
 - **Avec adb** : activez *Options pour les développeurs* → *Débogage USB* sur la tablette, branchez-la, puis `adb install -r Quest3Replika-….apk`.
 
-## 5. Connexion directe, sans box
+## 5. Premier appairage (une seule fois)
 
-Le casque peut se connecter **directement à la tablette** : aucun routeur, aucune box, aucun Internet. Deux méthodes, au choix.
+Plus de mode à choisir ni de réglage réseau : l'application sait si elle tourne sur un casque Meta Quest (émetteur) ou sur une tablette (récepteur). La liaison se fait **uniquement en Wi-Fi Direct**.
 
-### Méthode A (recommandée) : lien direct Wi-Fi Direct, intégré à l'appli
+1. **Sur la tablette** : ouvrez Quest3Replika et acceptez l'autorisation « Appareils Wi-Fi à proximité ». La tablette affiche son nom en grand, par exemple **« Tablette A7K2 »**.
+2. **Dans le casque** : ouvrez Quest3Replika (même autorisation). L'écran « Quelle est votre tablette ? » liste les tablettes proches : **touchez celle qui porte le nom affiché sur votre tablette**.
+3. Le casque rejoint la tablette, sans invitation à accepter, et s'en souvient. Lancez la diffusion : la tablette **associe le premier casque qui la rejoint** et affiche son image.
 
-Fonctionne même sur les tablettes sans point d'accès Wi-Fi (par exemple Samsung Galaxy Tab S8 Wi-Fi).
+**Plusieurs paires dans la même pièce** : chaque tablette a son propre nom, son propre lien Wi-Fi Direct et son canal 5 GHz (choisi tout seul). Un casque ne rejoint que sa tablette, une tablette n'affiche que son casque.
 
-1. **Sur la tablette** (mode Récepteur) : touchez **« Créer le lien direct (Wi-Fi Direct) »**. Acceptez l'autorisation « Appareils Wi-Fi à proximité ».
-   La tablette affiche alors son nom, par exemple **« Galaxy Tab S8 (A1:B2) »** : les 5 derniers caractères permettent de distinguer deux tablettes du même modèle.
-2. **Dans le casque** (mode Émetteur) : touchez **« Connexion directe à la tablette »** (autorisation à accepter une seule fois). La première fois, le casque affiche la liste des tablettes : **touchez celle qui porte le même nom** que votre tablette. Le casque s'en souvient et ne se connectera plus qu'à elle.
-3. **Sur la tablette** : une invitation de connexion s'affiche, **acceptez-la** (au premier lien seulement).
-4. Le casque affiche « Connecté à la tablette en lien direct » : lancez la diffusion (étape 7). Le lien reste actif quand l'appli se ferme (mode discret).
+## 6. Au quotidien et après un redémarrage
 
-**Plusieurs paires casque/tablette en même temps** : chaque tablette utilise son propre canal 5 GHz (bouton « Canal 5 GHz » sous « Créer le lien direct » : si deux tablettes affichent le même numéro, touchez-le sur l'une d'elles). Un casque ne rejoint jamais d'office une autre tablette que la sienne : si sa tablette habituelle n'est pas encore visible, il l'attend, et la liste permet d'en choisir une autre si besoin.
+Rien à refaire : ouvrez l'application sur la tablette et dans le casque.
 
-Pendant la diffusion, le casque peut perdre son accès Internet habituel si Android le décide : ce n'est pas nécessaire à la diffusion.
+- La **tablette** recrée son lien Wi-Fi Direct avec **toujours le même nom et le même mot de passe**, et affiche « Casque … associé ».
+- Le **casque** rejoint sa tablette tout seul (il réessaie toutes les quelques secondes tant qu'elle n'est pas prête) et affiche « Connecté à Tablette … ». Il ne reste qu'à toucher **Démarrer la diffusion**.
+- Pour changer : **« Changer de tablette »** en bas de l'écran du casque, ou **« Changer de casque »** en bas de l'écran de la tablette.
 
-### Méthode B : point d'accès Wi-Fi de la tablette
-
-Si votre tablette propose un point d'accès mobile :
-
-1. **Sur la tablette** : activez le **point d'accès Wi-Fi** (Paramètres → Connexions → Point d'accès mobile), de préférence en **5 GHz**.
-2. **Dans le casque** : *Paramètres → Wi-Fi* → choisissez le réseau de la tablette (une seule fois : le Quest le retient). « Pas d'Internet » est normal.
-3. Lancez la diffusion : la tablette **trouve le casque toute seule** grâce à une petite balise (sans mDNS).
-
-<p align="center"><img src="docs/screenshots/05b-connexion-directe.png" width="80%" alt="Carte « Connexion directe » du mode Récepteur" /></p>
-
-## 6. Associer chaque casque à sa tablette
-
-Chaque appareil possède un **code unique** de 4 caractères, tiré au hasard à la première ouverture (par exemple `7K3F`).
-
-**Dans le casque** (mode Émetteur), la rubrique **« Nom de ce casque »** permet de lui donner un nom parlant : **« Casque 1 »**, **« Casque 2 »**… (par défaut « Casque 7K3F »). Son code est affiché juste en dessous.
-
-**Sur la tablette** (mode Récepteur), quand le casque diffuse, il apparaît dans la liste avec son nom et son code. **Touchez votre casque une fois** : il devient le **casque associé** (★) de cette tablette.
-
-Ensuite :
-
-- la tablette **ne se connecte automatiquement qu'à son casque associé**, jamais « au premier trouvé » ;
-- elle le suit par son code, même si son adresse IP change, et se reconnecte toute seule après une coupure ;
-- **un casque en cours de diffusion est réservé à sa tablette** : une autre tablette qui essaie de s'y connecter affiche « Ce casque est déjà utilisé par Tablette XXXX ». Après une coupure, la place reste réservée 15 secondes pour que la bonne tablette revienne ;
-- pour changer de casque : **« Oublier ce casque (en associer un autre) »**, puis touchez le nouveau.
-
-Le code de la tablette est affiché sous le casque associé (« Code de cette tablette »).
-
-L'adresse IP de la tablette est affichée dans cette carte, au cas où il faudrait saisir une connexion manuelle.
+> Appui long sur le logo QR en haut à gauche : bascule émetteur / récepteur, au cas où la détection automatique se tromperait.
 
 ## 7. Diffuser : pas à pas
 
-### Étape 1 : la tablette en mode Récepteur
-
-Lancez Quest3Replika sur la tablette et choisissez **Récepteur (tablette)**. Laissez cochée l'option **« Se connecter automatiquement au casque associé »** : dès que son casque diffuse, la tablette passe en plein écran sur son image.
-
-<p align="center"><img src="docs/screenshots/05-recepteur.png" width="80%" alt="Mode Récepteur : liste des casques trouvés" /></p>
-
-La toute première fois, aucun casque n'est associé : touchez le vôtre dans la liste (voir [l'étape 6](#6-associer-chaque-casque-à-sa-tablette)).
-
-Si la découverte automatique ne fonctionne pas sur votre réseau, tapez l'adresse IP affichée par le casque dans **Adresse IP manuelle** puis touchez **Connexion manuelle**.
-
-### Étape 2 : le Quest 3 en mode Émetteur
-
-Dans le casque, lancez Quest3Replika et choisissez **Émetteur (Meta Quest 3)**. Les réglages par défaut conviennent pour un premier essai : image entière en 16:9 (« Remplir »), 5 Mbit/s.
-
-<p align="center"><img src="docs/screenshots/01-emetteur.png" width="80%" alt="Mode Émetteur et réglages" /></p>
-
-Touchez **Démarrer la diffusion**, puis acceptez la fenêtre système de capture d'écran (**Commencer** / **Start now**). Elle est demandée à chaque démarrage, c'est une exigence d'Android.
-
-<p align="center"><img src="docs/screenshots/02-consentement.png" width="80%" alt="Fenêtre de consentement à la capture d'écran" /></p>
-
-**L'application se ferme aussitôt toute seule** : le casque revient à l'accueil et la diffusion continue en arrière-plan.
-
-<p align="center"><img src="docs/screenshots/03-diffusion.png" width="80%" alt="Après le démarrage, l'application s'est fermée : le casque est libre" /></p>
-
-### Étape 3 : jouez !
-
-Lancez n'importe quel jeu ou application VR : la diffusion continue en arrière-plan, sans rien afficher dans le casque. Le joueur ne voit que son jeu ou sa vidéo (voir [l'étape 8](#8-diffusion-discrète--rien-dans-le-casque)).
-
-Sur la tablette, l'image s'affiche en plein écran. Touchez l'écran pour afficher ou masquer les statistiques (résolution, images par seconde, débit).
+1. **Tablette** : ouvrez l'application, elle attend son casque.
+2. **Casque** : ouvrez l'application, vérifiez « Connecté à Tablette … », touchez **Démarrer la diffusion** puis acceptez la fenêtre système de capture d'écran (**Commencer** / **Start now** ; Android l'exige à chaque démarrage).
+3. **L'application se ferme aussitôt** dans le casque : lancez votre jeu. La tablette passe en plein écran sur l'image du casque.
 
 <p align="center"><img src="docs/screenshots/06-flux.png" width="80%" alt="Flux reçu sur la tablette" /></p>
 
-> Capture réalisée dans l'émulateur, où émetteur et récepteur tournent sur le même appareil : la tablette affiche donc son propre écran (effet miroir) et l'encodage logiciel limite la cadence. Sur un vrai Quest 3, vous verrez l'image du casque à 30 i/s.
+Sur la tablette, **touchez l'écran** pour afficher ou masquer :
 
-**Pour arrêter, depuis la tablette** : touchez l'écran pour afficher les statistiques, puis **« Arrêter la diffusion du casque »**. Rien n'est à faire dans le casque. Si le Wi-Fi coupe, la tablette se reconnecte toute seule.
+- **Remplir l'écran / Image entière** : image plein écran (un peu coupée en haut et en bas) ou image entière avec des bandes noires, appliqué en direct ;
+- **Arrêter la diffusion** : arrête le casque et revient à l'accueil, qui attend la prochaine diffusion ;
+- le nom du casque et les images par seconde.
 
 ## 8. Diffusion discrète : rien dans le casque
 
@@ -198,24 +147,14 @@ adb shell am start -n com.tiboard.quest3replika/.MainActivity --ez autostart tru
 
 ## 9. Régler l'image
 
-Le Quest 3 envoie une seule image (environ 4:5). La sortie est toujours en **paysage 1280x720 (16:9)**, adaptée à la tablette.
-
-| Réglage | Effet |
-|---|---|
-| **Remplir l'écran de la tablette** | Activé : l'image occupe tout l'écran, un peu coupée en haut et en bas. Désactivé : image entière avec des bandes noires |
-| **Zoom** (100 à 200 %) | Resserre l'image sur le centre |
-| **Décalage horizontal / vertical** | Déplace la zone affichée (utile dès que l'image est coupée ou zoomée) |
-| **Débit vidéo** (2 à 10 Mbit/s) | Qualité de l'image contre fluidité : baissez-le si l'image saccade, surtout avec plusieurs paires dans la même pièce |
-| **Recadrer sur l'œil gauche** | Seulement si le casque envoie deux images côte à côte (désactivé par défaut) |
-
-Tous ces réglages s'appliquent **en direct** pendant la diffusion : rouvrez Quest3Replika dans le casque, bougez les curseurs et regardez le résultat sur la tablette.
+Le Quest 3 envoie une seule image (environ 4:5). La sortie est toujours en **paysage 1280x720 (16:9)** à 5 Mbit/s, sans réglage. Le seul choix, **Remplir l'écran / Image entière**, se fait sur la tablette pendant la diffusion (voir l'étape 7).
 
 ## 10. Dépannage
 
 <details>
 <summary><b>Un casque s'affiche sur la mauvaise tablette</b></summary>
 
-Sur chaque tablette, vérifiez le **casque associé** (★, nom et code). Si ce n'est pas le bon : « Oublier ce casque », puis touchez le bon. Donnez des noms différents aux casques (« Casque 1 », « Casque 2 »).
+Sur la tablette, touchez **« Changer de casque »** ; dans le casque, **« Changer de tablette »** puis touchez la bonne. La tablette associe ensuite le premier casque qui la rejoint.
 </details>
 
 <details>
@@ -231,21 +170,15 @@ Installez la même version sur tous les casques et toutes les tablettes.
 </details>
 
 <details>
-<summary><b>La tablette ne trouve pas le casque</b></summary>
+<summary><b>Le casque ne retrouve pas sa tablette</b></summary>
 
-Vérifiez que le casque est bien connecté au Wi-Fi de la tablette (ou que les deux sont sur le même réseau). Certaines box bloquent la découverte (« isolation des clients ») : préférez le point d'accès de la tablette, ou utilisez la connexion manuelle avec l'adresse IP du casque.
-</details>
-
-<details>
-<summary><b>Le casque ne se connecte pas au point d'accès de la tablette</b></summary>
-
-Vérifiez le mot de passe, essayez la bande 2,4 GHz si la 5 GHz n'est pas visible, et gardez le point d'accès actif (certaines tablettes l'éteignent sans appareil connecté).
+Ouvrez l'application sur la tablette (c'est elle qui crée le lien) et vérifiez que le Wi-Fi est activé des deux côtés. Le casque réessaie tout seul toutes les 8 secondes. S'il ne la voit toujours pas : « Changer de tablette » puis touchez-la de nouveau.
 </details>
 
 <details>
 <summary><b>Image saccadée ou en retard</b></summary>
 
-Passez en 5 GHz, donnez un canal différent à chaque tablette, baissez le débit à 3-4 Mbit/s.
+Éloignez les paires les unes des autres et évitez les obstacles entre le casque et sa tablette.
 </details>
 
 <details>
@@ -269,7 +202,7 @@ L'ancienne version a une autre signature : `adb uninstall com.tiboard.quest3repl
 <details>
 <summary><b>L'application ne se réouvre pas dans le casque pendant la diffusion</b></summary>
 
-C'est voulu. Pour la rouvrir (réglages de l'image), lancez-la depuis *Bibliothèque → Sources inconnues* : les curseurs agissent en direct.
+C'est voulu. Pour la rouvrir, lancez-la depuis *Bibliothèque → Sources inconnues*. L'image se règle depuis la tablette.
 </details>
 
 Journaux utiles (casque ou tablette branchés au PC) :
@@ -291,7 +224,8 @@ MediaProjection → VirtualDisplay → GL (cadrage 16:9)                  TCP �
 
 - **Vidéo** : H.264 matériel, 1280x720 à 30 i/s, débit de 2 à 10 Mbit/s (5 par défaut), image clé chaque seconde et à chaque connexion. Pas d'audio.
 - **Latence** : aucun tampon de lecture. Si le Wi-Fi sature, l'émetteur jette le retard (plus de ~200 ms en file) et repart sur une image clé plutôt que d'accumuler du décalage.
-- **Découverte** : Wi-Fi Direct (la tablette crée le groupe, 192.168.49.1), NSD/mDNS (`_questmirror._tcp`, port 47800, attribut TXT `id`), balise UDP `QM2|port|code|nom` du casque (port 47801), IP manuelle en secours.
+- **Liaison** : Wi-Fi Direct uniquement. La tablette crée le groupe `DIRECT-QR-<code>` (192.168.49.1), mot de passe déduit du code, et annonce son code par un service DNS-SD Wi-Fi Direct (`_q3r._tcp`, TXT `c`). Le casque mémorise le code et rejoint le groupe avec `WifiP2pConfig.Builder` (nom + mot de passe), sans invitation.
+- **Découverte du casque** : balise UDP `QM2|port|code|nom` (port 47801) sur l'interface p2p ; la tablette n'écoute que le sous-réseau 192.168.49.x.
 - **Appairage** (protocole v2) : à la connexion, le casque envoie son code et son nom, la tablette répond par les siens. La tablette vérifie que c'est son casque associé ; le casque refuse (`BUSY`) toute autre tablette tant que la sienne est connectée, puis 15 s après une coupure. Une connexion morte (plus aucun envoi possible pendant 6 s) est libérée.
 - **Arrière-plan** : service au premier plan de type `mediaProjection`, WakeLock, WifiLock basse latence, MulticastLock.
 - **Aucune dépendance externe** : SDK Android et bibliothèque standard Kotlin uniquement.

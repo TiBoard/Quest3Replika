@@ -52,8 +52,7 @@ class CaptureService : Service(), StreamSender.Listener {
 
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when (key) {
-            Prefs.KEY_CROP, Prefs.KEY_FILL, Prefs.KEY_ZOOM, Prefs.KEY_OFF_X, Prefs.KEY_OFF_Y -> capturer?.applyCropSettings()
-            Prefs.KEY_BITRATE -> capturer?.setBitrate(prefs.bitrateMbps)
+            Prefs.KEY_FILL -> capturer?.applyCropSettings()
         }
     }
 
@@ -120,7 +119,7 @@ class CaptureService : Service(), StreamSender.Listener {
         sender = s
 
         advertiser = NsdAdvertiser(this, port, me).also { it.start() }
-        // Balise UDP vers la passerelle : fonctionne quand le casque est connecté au point d'accès de la tablette.
+        // Balise UDP vers la tablette sur le lien Wi-Fi Direct.
         beacon = BeaconSender(this, port, me).also { it.start() }
 
         capturer = ScreenCapturer(this, mp, s, prefs) { e ->
@@ -160,6 +159,11 @@ class CaptureService : Service(), StreamSender.Listener {
     /** La tablette demande l'arrêt : le casque n'affiche rien, c'est le seul moyen d'arrêter sans l'ouvrir. */
     override fun onStopRequested() {
         main.post { stopSelf() }
+    }
+
+    /** « Remplir l'écran » se règle maintenant depuis la tablette. */
+    override fun onFillRequested(fill: Boolean) {
+        main.post { if (prefs.fillMode != fill) prefs.fillMode = fill }
     }
 
     // --- Notification & état ---
